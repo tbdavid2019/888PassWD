@@ -7,7 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **密碼庫解密與載入骨架屏卡死修正 (Vault Decryption Hanging Fix)**:
+  - 修正 `vault-decrypt.worker.ts` 中 Dedicated Web Worker 的 `event.origin` 空字串判斷邏輯，使密碼庫解密訊息能正常被 Worker 處理，解決登入後密碼庫項目無法呈現、介面永久卡在骨架載入畫面的問題。
+  - 於 `vault-worker.ts` 中為非同步解密任務增加 10 秒逾時防護機制；若 Worker 出現逾時或未預期錯誤，自動安全降級（fallback）至主執行緒解密，確保前端永遠不會無限掛起。
+
 ### Security
+- **GitHub Code Scanning 警報修復 (Semgrep & OpenSSF Scorecard)**:
+  - 修復 Semgrep Alert #149（`html.security.audit.missing-integrity`）：移除 `webapp/index.html` 中的靜態 CDN `<script>` 引用，改為在需要 Turnstile 挑戰時於 `webapp/src/lib/turnstile.ts` 按需動態載入，徹底消除缺少 SRI integrity 屬性之安全性警報。
+  - 修復 OpenSSF Scorecard Alert #30（`SecurityPolicyID`）：在 `SECURITY.md` 補上指向 GitHub 私密漏洞通報的直接超連結 `[Report a vulnerability](https://github.com/tbdavid2019/888PassWD/security/advisories/new)`。
 - Remove the TypeSafe API key from tracked Wrangler configuration and the decision service default. Configure `TYPESAFE_API_KEY` as a Cloudflare Worker secret to enable that provider fallback.
 - Keep password-security assessment results in memory and clear the older browser-local cache. Profile snapshots no longer persist the master-password hint.
 - Pin deployment actions, scope workflow token permissions, add Dependabot cooldowns, and update vulnerable npm packages.

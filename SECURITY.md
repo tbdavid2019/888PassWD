@@ -8,8 +8,8 @@ Please **do not report security vulnerabilities through public GitHub issues, di
 
 Use GitHub Private Vulnerability Reporting instead:
 
-1. Open the NodeWarden repository on GitHub.
-2. Go to **Security and quality**.
+1. Open the repository on GitHub: [Report a vulnerability](https://github.com/tbdavid2019/888PassWD/security/advisories/new).
+2. Go to **Security** -> **Advisories**.
 3. Click **Report a vulnerability**.
 4. Submit the report privately.
 

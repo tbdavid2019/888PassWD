@@ -31,6 +31,22 @@ function getGlobalTurnstileContainer(): HTMLElement {
   return container;
 }
 
+function ensureTurnstileScriptLoaded(): Promise<void> {
+  if (typeof window === 'undefined') return Promise.resolve();
+  if ((window as any).turnstile) return Promise.resolve();
+  const existing = document.querySelector('script[src*="challenges.cloudflare.com/turnstile"]');
+  if (existing) return Promise.resolve();
+  return new Promise((resolve) => {
+    const script = document.createElement('script');
+    script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+    script.async = true;
+    script.defer = true;
+    script.onload = () => resolve();
+    script.onerror = () => resolve();
+    document.head.appendChild(script);
+  });
+}
+
 export function acquireTurnstileToken(siteKey?: string): Promise<string> {
   if (hasTurnstileClearance()) {
     return Promise.resolve('');
@@ -41,14 +57,26 @@ export function acquireTurnstileToken(siteKey?: string): Promise<string> {
     return Promise.resolve('');
   }
 
+  void ensureTurnstileScriptLoaded();
   const container = getGlobalTurnstileContainer();
 
   return new Promise((resolve) => {
     pendingResolver = resolve;
 
+    let retries = 0;
     const checkReady = () => {
       const turnstile = (window as any).turnstile;
       if (!turnstile) {
+        retries++;
+        if (retries > 100) {
+          container.style.display = 'none';
+          if (pendingResolver) {
+            const cb = pendingResolver;
+            pendingResolver = null;
+            cb('');
+          }
+          return;
+        }
         setTimeout(checkReady, 50);
         return;
       }

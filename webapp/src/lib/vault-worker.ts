@@ -41,7 +41,20 @@ function postJob<T>(payload: { kind: 'vault-core'; payload: DecryptVaultCoreArgs
   }
   const id = nextJobId++;
   return new Promise<T>((resolve, reject) => {
-    pending.set(id, { resolve, reject });
+    const timer = setTimeout(() => {
+      pending.delete(id);
+      reject(new Error('Decrypt worker timed out'));
+    }, 10000);
+    pending.set(id, {
+      resolve: (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      reject: (error) => {
+        clearTimeout(timer);
+        reject(error);
+      },
+    });
     instance.postMessage({ id, ...payload });
   });
 }

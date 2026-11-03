@@ -5,7 +5,8 @@ type WorkerRequest =
   | { id: number; kind: 'sends'; payload: DecryptSendsArgs };
 
 self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
-  if (event.origin !== self.location.origin) return;
+  // In dedicated Web Workers, event.origin is standardly empty string (""). If non-empty, ensure it matches origin.
+  if (event.origin && event.origin !== self.location.origin) return;
   const request = event.data;
   if (!request || !Number.isSafeInteger(request.id) || (request.kind !== 'vault-core' && request.kind !== 'sends')) return;
   try {
