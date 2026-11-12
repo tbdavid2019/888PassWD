@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+- **Node.js 執行期環境升級至 Node.js 24 (`v24.22.3`)**:
+  - `.node-version` 更新為 `24.22.3`。
+  - 完整防護 Node.js 官方 2026-11-11 安全公告修復之多項 High severity 安全性漏洞。
+
+
 ### Fixed
 - **密碼庫解密與載入骨架屏卡死修正 (Vault Decryption Hanging Fix)**:
   - 修正 `vault-decrypt.worker.ts` 中 Dedicated Web Worker 的 `event.origin` 空字串判斷邏輯，使密碼庫解密訊息能正常被 Worker 處理，解決登入後密碼庫項目無法呈現、介面永久卡在骨架載入畫面的問題。
