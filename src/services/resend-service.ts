@@ -180,7 +180,7 @@ export async function sendTwoFactorOtpEmail(
     }
     .warning {
       background: rgba(239, 68, 68, 0.08);
-      border-left: 3px solid #ef4444;
+      border: 1px solid rgba(239, 68, 68, 0.45);
       padding: 12px 14px;
       border-radius: 6px;
       font-size: 13px;

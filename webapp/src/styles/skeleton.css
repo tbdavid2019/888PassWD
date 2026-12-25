@@ -6,6 +6,18 @@
   animation: skeleton-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
 }
 
+.skeleton-block {
+  @apply w-full rounded-xl border;
+  min-height: 4.5rem;
+  background: var(--panel);
+  border-color: var(--line-soft);
+  animation: skeleton-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+.skeleton-page-block {
+  min-height: 14rem;
+}
+
 .skeleton-avatar {
   @apply h-12 w-12 shrink-0 rounded-full;
   background: linear-gradient(
