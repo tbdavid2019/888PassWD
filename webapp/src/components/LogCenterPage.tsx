@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'preact/hooks';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { ChevronLeft, ChevronRight, Database, RefreshCw, Save, Search, Server, Settings2, ShieldAlert, Smartphone, Trash2, UserRound } from 'lucide-preact';
 import LoadingState from '@/components/LoadingState';
 import type { AuditLogFilters } from '@/lib/api/admin';
@@ -265,8 +265,17 @@ export default function LogCenterPage(props: LogCenterPageProps) {
     };
   }, []);
 
+  const searchComposingRef = useRef(false);
+  const searchCompositionEndedAtRef = useRef(0);
+
   function submitFilters(event: Event): void {
     event.preventDefault();
+    if (
+      searchComposingRef.current ||
+      Date.now() - searchCompositionEndedAtRef.current < 120
+    ) {
+      return;
+    }
     void load(0);
   }
 
@@ -381,6 +390,27 @@ export default function LogCenterPage(props: LogCenterPageProps) {
                 value={search}
                 placeholder={t('txt_log_search_placeholder')}
                 onInput={(event) => setSearch((event.currentTarget as HTMLInputElement).value)}
+                onCompositionStart={() => {
+                  searchComposingRef.current = true;
+                }}
+                onCompositionEnd={() => {
+                  searchComposingRef.current = false;
+                  searchCompositionEndedAtRef.current = Date.now();
+                }}
+                onBlur={() => {
+                  searchComposingRef.current = false;
+                }}
+                onKeyDown={(event) => {
+                  if (
+                    event.key === 'Enter' &&
+                    (event.isComposing ||
+                      searchComposingRef.current ||
+                      event.keyCode === 229 ||
+                      Date.now() - searchCompositionEndedAtRef.current < 120)
+                  ) {
+                    event.preventDefault();
+                  }
+                }}
               />
             </div>
           </label>
