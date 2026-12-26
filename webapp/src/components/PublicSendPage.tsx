@@ -8,6 +8,7 @@ import NotFoundPage from '@/components/NotFoundPage';
 import StandalonePageFrame from '@/components/StandalonePageFrame';
 import { getDemoPublicSend, IS_DEMO_MODE } from '@/lib/demo';
 import { t } from '@/lib/i18n';
+import { useImeComposition } from '@/utils/ime';
 
 interface PublicSendPageProps {
   accessId: string;
@@ -105,6 +106,7 @@ export default function PublicSendPage(props: PublicSendPageProps) {
   const [downloadPercent, setDownloadPercent] = useState<number | null>(null);
   const loadRequestRef = useRef(0);
   const loadAbortRef = useRef<AbortController | null>(null);
+  const formIme = useImeComposition();
 
   async function loadSend(pass?: string): Promise<void> {
     loadAbortRef.current?.abort();
@@ -238,8 +240,14 @@ export default function PublicSendPage(props: PublicSendPageProps) {
 
         {!loading && needPassword && (
           <form
+            onCompositionStart={formIme.onCompositionStart}
+            onCompositionEnd={formIme.onCompositionEnd}
+            onKeyDown={(e) => {
+              formIme.preventSubmitOnKeyDown(e);
+            }}
             onSubmit={(e) => {
               e.preventDefault();
+              if (formIme.isComposingNow()) return;
               void loadSend(password);
             }}
           >

@@ -14,6 +14,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 
 ### Fixed
+- **全站中文輸入法（IME）組字防護與 Safari 競態修復 (IME Composition & Safari Guard)**:
+  - 新增共用 IME 防護工具 `webapp/src/utils/ime.ts`，整合 `event.isComposing`、`event.keyCode === 229`、`compositionstart`/`compositionend` 追蹤、`document` 級 capture 監聽，以及 Safari 在 `compositionend` 後緊接派發 `keydown (Enter/Escape)` 的 100ms 消費型緩衝時間窗防護（同事件冒泡維持一致防護，消費後重設以避免誤攔後續按鍵）。
+  - 修復 `ConfirmDialog.tsx`（含 `useDialogLifecycle` 與 `<form>`），涵蓋所有確認對話框及 `VaultDialogs`、`SecurityDevicesPage`、`SettingsPage`、`AppGlobalOverlays`、`BackupCenterPage`、`ImportPage`、`VaultEditor`、`VaultDetailView`，避免組字期間按 `Enter` 誤送出表單或按 `Esc` 誤關對話框。
+  - 修復 `VaultListPanel.tsx` 與 `VaultPage.tsx` 密碼庫搜尋框與全域 `Escape` 選單監聽（`createMenuOpen`、`sortMenuOpen`、`folderSortMenuOpen`、`mobileFilterOpen`），避免組字按 `Esc` 清空搜尋詞或關閉選單。
+  - 修復 `LogCenterPage.tsx`（`form.log-filter-form`）、`AuthViews.tsx`（解鎖、註冊含中文名稱／密碼提示、登入／OTP 三組表單）、`RecoverTwoFactorPage.tsx` 與 `PublicSendPage.tsx` 表單在組字期間按 `Enter` 誤送出之問題。
+  - 修復 `SendsPage.tsx` 搜尋框：加上 `onCompositionStart`/`onCompositionEnd` 追蹤，組字期間暫緩更新 `filteredSends` 查詢關鍵字，避免組字中途因查無項目而清空 `selectedId` 與編輯中的 `draft`。
+  - 新增 `scripts/ime-guard.test.ts` 與 `npm run test:ime` 單元測試驗證。
 - **密碼庫解密與載入骨架屏卡死修正 (Vault Decryption Hanging Fix)**:
   - 修正 `vault-decrypt.worker.ts` 中 Dedicated Web Worker 的 `event.origin` 空字串判斷邏輯，使密碼庫解密訊息能正常被 Worker 處理，解決登入後密碼庫項目無法呈現、介面永久卡在骨架載入畫面的問題。
   - 於 `vault-worker.ts` 中為非同步解密任務增加 10 秒逾時防護機制；若 Worker 出現逾時或未預期錯誤，自動安全降級（fallback）至主執行緒解密，確保前端永遠不會無限掛起。

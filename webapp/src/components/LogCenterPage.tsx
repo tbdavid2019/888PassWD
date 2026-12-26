@@ -4,6 +4,7 @@ import LoadingState from '@/components/LoadingState';
 import type { AuditLogFilters } from '@/lib/api/admin';
 import { t } from '@/lib/i18n';
 import type { AuditLogCategory, AuditLogEntry, AuditLogLevel, AuditLogListResult, AuditLogSettings } from '@/lib/types';
+import { useImeComposition } from '@/utils/ime';
 
 interface LogCenterPageProps {
   onLoadLogs: (filters: AuditLogFilters) => Promise<AuditLogListResult>;
@@ -203,6 +204,7 @@ export default function LogCenterPage(props: LogCenterPageProps) {
   const [error, setError] = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [mobileDetailOpen, setMobileDetailOpen] = useState(false);
+  const filterIme = useImeComposition();
 
   const selectedLog = useMemo(() => logs.find((log) => log.id === selectedId) || logs[0] || null, [logs, selectedId]);
   const selectedMetadata = useMemo(() => selectedLog ? parseMetadata(selectedLog) : {}, [selectedLog]);
@@ -355,7 +357,21 @@ export default function LogCenterPage(props: LogCenterPageProps) {
       </div>
       )}
       <section className="card log-center-toolbar">
-        <form className="log-filter-form" onSubmit={submitFilters}>
+        <form
+          className="log-filter-form"
+          onCompositionStart={filterIme.onCompositionStart}
+          onCompositionEnd={filterIme.onCompositionEnd}
+          onKeyDown={(event) => {
+            filterIme.preventSubmitOnKeyDown(event);
+          }}
+          onSubmit={(event) => {
+            if (filterIme.isComposingNow()) {
+              event.preventDefault();
+              return;
+            }
+            submitFilters(event);
+          }}
+        >
           <label className="field log-search-field">
             <span>{t('txt_search')}</span>
             <div className="input-action-wrap">

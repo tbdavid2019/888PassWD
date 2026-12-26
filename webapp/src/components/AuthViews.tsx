@@ -3,6 +3,7 @@ import { AlertTriangle, ArrowLeft, Eye, EyeOff, KeyRound, LoaderCircle, Lock, Lo
 import StandalonePageFrame from '@/components/StandalonePageFrame';
 import { t } from '@/lib/i18n';
 import { getCurrentNetworkStatus, subscribeNetworkStatus, type NetworkStatus } from '@/lib/network-status';
+import { useImeComposition } from '@/utils/ime';
 
 interface LoginValues {
   email: string;
@@ -136,6 +137,9 @@ export default function AuthViews(props: AuthViewsProps) {
   const [otpCountdown, setOtpCountdown] = useState(0);
   const [otpSending, setOtpSending] = useState(false);
   const otpInputRef = useRef<HTMLInputElement>(null);
+  const unlockIme = useImeComposition();
+  const registerIme = useImeComposition();
+  const loginIme = useImeComposition();
 
   useEffect(() => {
     if (otpCountdown <= 0) return;
@@ -180,8 +184,14 @@ export default function AuthViews(props: AuthViewsProps) {
             data-lpignore="true"
             data-bwignore="true"
             data-form-type="other"
+            onCompositionStart={unlockIme.onCompositionStart}
+            onCompositionEnd={unlockIme.onCompositionEnd}
+            onKeyDown={(e) => {
+              unlockIme.preventSubmitOnKeyDown(e);
+            }}
             onSubmit={(e) => {
               e.preventDefault();
+              if (unlockIme.isComposingNow()) return;
               props.onSubmitUnlock();
             }}
           >
@@ -272,8 +282,14 @@ export default function AuthViews(props: AuthViewsProps) {
             data-lpignore="true"
             data-bwignore="true"
             data-form-type="other"
+            onCompositionStart={registerIme.onCompositionStart}
+            onCompositionEnd={registerIme.onCompositionEnd}
+            onKeyDown={(e) => {
+              registerIme.preventSubmitOnKeyDown(e);
+            }}
             onSubmit={(e) => {
               e.preventDefault();
+              if (registerIme.isComposingNow()) return;
               props.onSubmitRegister();
             }}
           >
@@ -361,8 +377,14 @@ export default function AuthViews(props: AuthViewsProps) {
           data-lpignore="true"
           data-bwignore="true"
           data-form-type="other"
+          onCompositionStart={loginIme.onCompositionStart}
+          onCompositionEnd={loginIme.onCompositionEnd}
+          onKeyDown={(e) => {
+            loginIme.preventSubmitOnKeyDown(e);
+          }}
           onSubmit={(e) => {
             e.preventDefault();
+            if (loginIme.isComposingNow()) return;
             if (passkeyPasswordPending) {
               props.onSubmitPasskeyPassword();
               return;

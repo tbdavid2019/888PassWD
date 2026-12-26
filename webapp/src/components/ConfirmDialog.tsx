@@ -3,6 +3,12 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
 import { TriangleAlert, X } from 'lucide-preact';
 import { t } from '@/lib/i18n';
+import {
+  ensureDocumentImeListeners,
+  isEscapeDuringIme,
+  useImeComposition,
+  type ImeCompositionState,
+} from '@/utils/ime';
 
 interface ConfirmDialogProps {
   open: boolean;
@@ -62,9 +68,10 @@ function getFocusableElements(root: HTMLElement): HTMLElement[] {
   });
 }
 
-export function useDialogLifecycle(active: boolean, onCancel?: (() => void) | null) {
+export function useDialogLifecycle(active: boolean, onCancel?: (() => void) | null, imeState?: ImeCompositionState | null) {
   useEffect(() => {
     if (!active) return;
+    ensureDocumentImeListeners();
     incrementDialogBodyLock();
     return () => decrementDialogBodyLock();
   }, [active]);
@@ -73,12 +80,13 @@ export function useDialogLifecycle(active: boolean, onCancel?: (() => void) | nu
     if (!active || !onCancel || typeof window === 'undefined') return;
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
+      if (isEscapeDuringIme(event, imeState)) return;
       event.preventDefault();
       onCancel();
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [active, onCancel]);
+  }, [active, onCancel, imeState]);
 }
 
 export default function ConfirmDialog(props: ConfirmDialogProps) {
@@ -88,6 +96,7 @@ export default function ConfirmDialog(props: ConfirmDialogProps) {
   const maskPointerStartedRef = useRef(false);
   const restoreFocusRef = useRef<HTMLElement | null>(null);
   const lastTitleRef = useRef<ComponentChildren>(props.title);
+  const ime = useImeComposition();
   const dialogId = useMemo(() => `confirm-dialog-${++dialogIdCounter}`, []);
   const titleId = `${dialogId}-title`;
   const messageId = `${dialogId}-message`;
@@ -110,7 +119,7 @@ export default function ConfirmDialog(props: ConfirmDialogProps) {
     return () => window.clearTimeout(timer);
   }, [props.open, present]);
 
-  useDialogLifecycle(present, canDismiss ? props.onCancel : null);
+  useDialogLifecycle(present, canDismiss ? props.onCancel : null, ime.state);
 
   useEffect(() => {
     if (!props.open || typeof document === 'undefined') return;
@@ -152,7 +161,8 @@ export default function ConfirmDialog(props: ConfirmDialogProps) {
   }, []);
 
   function handleDialogKeyDown(event: KeyboardEvent) {
-    if (event.key !== 'Tab') return;
+    if (ime.preventSubmitOnKeyDown(event)) return;
+    if (event.key !== 'Tab' || ime.isComposing(event)) return;
     const card = cardRef.current;
     if (!card) return;
     const focusable = getFocusableElements(card);
@@ -198,10 +208,12 @@ export default function ConfirmDialog(props: ConfirmDialogProps) {
         aria-labelledby={titleId}
         aria-describedby={hasMessage ? messageId : undefined}
         tabIndex={-1}
+        onCompositionStart={ime.onCompositionStart}
+        onCompositionEnd={ime.onCompositionEnd}
         onKeyDown={handleDialogKeyDown}
         onSubmit={(e) => {
           e.preventDefault();
-          if (props.confirmDisabled || closing) return;
+          if (props.confirmDisabled || closing || ime.isComposingNow()) return;
           props.onConfirm();
         }}
       >

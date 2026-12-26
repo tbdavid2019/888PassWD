@@ -46,6 +46,7 @@ import type {
 } from '@/lib/api/vault';
 import { getSecurityPriorityMap, getSecurityRiskCounts, subscribePasswordSecurityState } from '@/lib/password-security-cache';
 import { t } from '@/lib/i18n';
+import { ensureDocumentImeListeners, isEscapeDuringIme } from '@/utils/ime';
 
 interface VaultPageProps {
   ciphers: Cipher[];
@@ -233,6 +234,10 @@ export default function VaultPage(props: VaultPageProps) {
   }, []);
 
   useEffect(() => {
+    ensureDocumentImeListeners();
+  }, []);
+
+  useEffect(() => {
     const onPointerDown = (event: Event) => {
       if (!createMenuOpen) return;
       const target = event.target as Node | null;
@@ -241,7 +246,8 @@ export default function VaultPage(props: VaultPageProps) {
       }
     };
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setCreateMenuOpen(false);
+      if (!createMenuOpen || event.key !== 'Escape' || isEscapeDuringIme(event)) return;
+      setCreateMenuOpen(false);
     };
     document.addEventListener('pointerdown', onPointerDown);
     document.addEventListener('keydown', onKeyDown);
@@ -260,7 +266,8 @@ export default function VaultPage(props: VaultPageProps) {
       }
     };
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setSortMenuOpen(false);
+      if (!sortMenuOpen || event.key !== 'Escape' || isEscapeDuringIme(event)) return;
+      setSortMenuOpen(false);
     };
     document.addEventListener('pointerdown', onPointerDown);
     document.addEventListener('keydown', onKeyDown);
@@ -279,7 +286,8 @@ export default function VaultPage(props: VaultPageProps) {
       }
     };
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setFolderSortMenuOpen(false);
+      if (!folderSortMenuOpen || event.key !== 'Escape' || isEscapeDuringIme(event)) return;
+      setFolderSortMenuOpen(false);
     };
     document.addEventListener('pointerdown', onPointerDown);
     document.addEventListener('keydown', onKeyDown);

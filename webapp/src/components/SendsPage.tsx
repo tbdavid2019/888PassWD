@@ -4,6 +4,7 @@ import { copyTextToClipboard } from '@/lib/clipboard';
 import LoadingState from '@/components/LoadingState';
 import type { Send, SendDraft } from '@/lib/types';
 import { t } from '@/lib/i18n';
+import { useImeComposition } from '@/utils/ime';
 
 interface SendsPageProps {
   sends: Send[];
@@ -77,7 +78,10 @@ export default function SendsPage(props: SendsPageProps) {
     typeof window !== 'undefined' && typeof window.matchMedia === 'function'
       ? window.matchMedia(MOBILE_LAYOUT_QUERY).matches
       : false;
-  const [search, setSearch] = useState('');
+  const [searchInput, setSearchInput] = useState('');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchComposing, setSearchComposing] = useState(false);
+  const searchIme = useImeComposition();
   const [typeFilter, setTypeFilter] = useState<SendTypeFilter>('all');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [isEditing, setIsEditing] = useState(false);
@@ -145,8 +149,13 @@ export default function SendsPage(props: SendsPageProps) {
     }
   }, [isMobileLayout, isEditing, selectedId]);
 
+  useEffect(() => {
+    if (searchComposing || searchIme.isComposingNow()) return;
+    setSearchQuery(searchInput);
+  }, [searchInput, searchComposing, searchIme]);
+
   const filteredSends = useMemo(() => {
-    const q = search.trim().toLowerCase();
+    const q = searchQuery.trim().toLowerCase();
     return props.sends.filter((send) => {
       if (typeFilter === 'text' && Number(send.type) !== 0) return false;
       if (typeFilter === 'file' && Number(send.type) !== 1) return false;
@@ -155,7 +164,7 @@ export default function SendsPage(props: SendsPageProps) {
       const text = (send.decText || '').toLowerCase();
       return name.includes(q) || text.includes(q);
     });
-  }, [props.sends, search, typeFilter]);
+  }, [props.sends, searchQuery, typeFilter]);
 
   useEffect(() => {
     if (!filteredSends.length) {
@@ -292,8 +301,25 @@ export default function SendsPage(props: SendsPageProps) {
           <input
             className="search-input"
             placeholder={t('txt_search_sends')}
-            value={search}
-            onInput={(e) => setSearch((e.currentTarget as HTMLInputElement).value)}
+            value={searchInput}
+            onInput={(e) => {
+              const next = (e.currentTarget as HTMLInputElement).value;
+              setSearchInput(next);
+              if (!searchIme.isComposingNow() && !(e as unknown as { isComposing?: boolean }).isComposing) {
+                setSearchQuery(next);
+              }
+            }}
+            onCompositionStart={() => {
+              searchIme.onCompositionStart();
+              setSearchComposing(true);
+            }}
+            onCompositionEnd={(e) => {
+              const next = (e.currentTarget as HTMLInputElement).value;
+              searchIme.onCompositionEnd();
+              setSearchComposing(false);
+              setSearchInput(next);
+              setSearchQuery(next);
+            }}
           />
           <button type="button" className="btn btn-secondary small list-icon-btn" disabled={busy || props.loading} onClick={() => void props.onRefresh()}>
             <RefreshCw size={14} className="btn-icon" /> {t('txt_refresh')}

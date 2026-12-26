@@ -29,6 +29,7 @@ import {
 import LoadingState from '@/components/LoadingState';
 import type { Cipher, Folder } from '@/lib/types';
 import { t } from '@/lib/i18n';
+import { ensureDocumentImeListeners, isEscapeDuringIme, useImeComposition } from '@/utils/ime';
 import {
   CreateTypeIcon,
   getCreateTypeOptions,
@@ -196,6 +197,7 @@ const CipherListItem = memo(function CipherListItem(props: CipherListItemProps) 
 export default function VaultListPanel(props: VaultListPanelProps) {
   const [mobileFilterOpen, setMobileFilterOpen] = useState<MobileFilterMenuKey | null>(null);
   const mobileFilterRef = useRef<HTMLDivElement | null>(null);
+  const searchIme = useImeComposition();
 
   // Marquee box selection (Shift + Left mouse drag)
   const [marqueeBox, setMarqueeBox] = useState<{ left: number; top: number; width: number; height: number } | null>(null);
@@ -318,6 +320,10 @@ export default function VaultListPanel(props: VaultListPanelProps) {
   const duplicateModeSelected = duplicateModeOptions.find((option) => option.active);
 
   useEffect(() => {
+    ensureDocumentImeListeners();
+  }, []);
+
+  useEffect(() => {
     const onPointerDown = (event: Event) => {
       if (!mobileFilterOpen) return;
       const target = event.target as Node | null;
@@ -326,7 +332,8 @@ export default function VaultListPanel(props: VaultListPanelProps) {
       }
     };
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setMobileFilterOpen(null);
+      if (!mobileFilterOpen || event.key !== 'Escape' || isEscapeDuringIme(event)) return;
+      setMobileFilterOpen(null);
     };
     document.addEventListener('pointerdown', onPointerDown);
     document.addEventListener('keydown', onKeyDown);
@@ -461,10 +468,18 @@ export default function VaultListPanel(props: VaultListPanelProps) {
                     placeholder={t('txt_search_items_count', { count: props.totalCipherCount })}
                     value={props.searchInput}
                     onInput={(e) => props.onSearchInput((e.currentTarget as HTMLInputElement).value)}
-                    onCompositionStart={props.onSearchCompositionStart}
-                    onCompositionEnd={(e) => props.onSearchCompositionEnd((e.currentTarget as HTMLInputElement).value)}
+                    onCompositionStart={() => {
+                      searchIme.onCompositionStart();
+                      props.onSearchCompositionStart();
+                    }}
+                    onCompositionEnd={(e) => {
+                      searchIme.onCompositionEnd();
+                      props.onSearchCompositionEnd((e.currentTarget as HTMLInputElement).value);
+                    }}
                     onKeyDown={(e) => {
-                      if (e.key !== 'Escape' || !props.searchInput) return;
+                      if (e.key !== 'Escape') return;
+                      if (searchIme.isEscapeDuringIme(e)) return;
+                      if (!props.searchInput) return;
                       e.preventDefault();
                       props.onClearSearch();
                     }}

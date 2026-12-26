@@ -2,6 +2,7 @@ import { useState } from 'preact/hooks';
 import { Eye, EyeOff, Send, X } from 'lucide-preact';
 import StandalonePageFrame from '@/components/StandalonePageFrame';
 import { t } from '@/lib/i18n';
+import { useImeComposition } from '@/utils/ime';
 
 interface RecoverTwoFactorPageProps {
   values: { email: string; password: string; recoveryCode: string };
@@ -12,13 +13,20 @@ interface RecoverTwoFactorPageProps {
 
 export default function RecoverTwoFactorPage(props: RecoverTwoFactorPageProps) {
   const [showPassword, setShowPassword] = useState(false);
+  const formIme = useImeComposition();
 
   return (
     <div className="auth-page">
       <StandalonePageFrame title={t('txt_recover_two_step_login')}>
         <form
+          onCompositionStart={formIme.onCompositionStart}
+          onCompositionEnd={formIme.onCompositionEnd}
+          onKeyDown={(e) => {
+            formIme.preventSubmitOnKeyDown(e);
+          }}
           onSubmit={(e) => {
             e.preventDefault();
+            if (formIme.isComposingNow()) return;
             props.onSubmit();
           }}
         >
